@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CronResponse } from '@/lib/shared/contract';
+import { CronResponse, JobColour } from '@/lib/shared/contract';
 import { fetchCronStatus, type CronStatusJob } from '@/lib/server/cron/cron-status';
 
 vi.mock('@/lib/server/log', () => ({
@@ -19,6 +19,7 @@ const jobs: CronStatusJob[] = JSON.parse(fixture('cron-status')).jobs.map((j: an
   lastRun: new Date(j.lastRun),
   message: j.message ?? null,
   url: j.url ?? null,
+  colour: JobColour.safeParse(j.colour).data ?? null,
 }));
 
 const dir = mkdtempSync(join(tmpdir(), 'iris-api-cron-'));
