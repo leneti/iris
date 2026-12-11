@@ -1,10 +1,11 @@
 import 'server-only';
 import { z } from 'zod';
+import { JobColour } from '@/lib/shared/contract';
 import { httpRequest } from '../http';
 
 // GET <cron-status>/cron-status (handoff D1.5): `{ "jobs": [...] }`, each job with name, status,
-// lastRun, message and optionally url, plus two presentation fields (`dot`, `details`) that Iris
-// ignores. One read-only GET with a 3 s timeout; the cache above it makes it one per minute.
+// lastRun, message and optionally url and colour (the job's chosen dot colour), plus two
+// presentation fields (`dot`, `details`) that Iris ignores. One read-only GET with a 3 s timeout; the cache above it makes it one per minute.
 
 export const CRON_STATUS_TIMEOUT_MS = 3000;
 const MAX_BYTES = 1024 * 1024;
@@ -17,6 +18,8 @@ export type CronStatusJob = {
   message: string | null;
   /** As the job wrote it. `buildCronResponse` keeps only http and https. */
   url: string | null;
+  /** The job's chosen dot colour; null when absent or not one Iris knows. */
+  colour: JobColour | null;
 };
 
 // zod objects drop keys they do not name, which is how `details` and `dot` go.
@@ -26,6 +29,8 @@ const JobSchema = z.object({
   lastRun: z.string().nullish(),
   message: z.string().nullish(),
   url: z.string().nullish(),
+  // An unknown colour is dropped, never a reason to reject the list.
+  colour: JobColour.nullish().catch(null),
 });
 const ListSchema = z.array(JobSchema);
 // cron-status wraps the list in `jobs`; a bare list is accepted too.
@@ -58,5 +63,6 @@ export async function fetchCronStatus(url: string): Promise<CronStatusJob[]> {
     lastRun: parseDate(job.lastRun),
     message: job.message ?? null,
     url: job.url ?? null,
+    colour: job.colour ?? null,
   }));
 }

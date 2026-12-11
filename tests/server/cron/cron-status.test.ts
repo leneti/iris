@@ -51,10 +51,34 @@ describe('fetchCronStatus', () => {
       lastRun: new Date('2026-10-16T11:45:03.000Z'),
       message: 'Nothing to do.',
       url: 'https://feed-sync.example.invalid/',
+      colour: 'green',
     });
     expect(jobs[1]?.url).toBeNull();
     for (const job of jobs)
-      expect(Object.keys(job).sort()).toEqual(['lastRun', 'message', 'name', 'status', 'url']);
+      expect(Object.keys(job).sort()).toEqual([
+        'colour',
+        'lastRun',
+        'message',
+        'name',
+        'status',
+        'url',
+      ]);
+  });
+
+  test('reads a valid colour, drops an invalid one, and is null when absent', async () => {
+    reply(fixture);
+    const jobs = await fetchCronStatus(URL_);
+    const colour = (name: string) => jobs.find((j) => j.name === name)?.colour;
+    expect(colour('feed-sync')).toBe('green');
+    expect(colour('report-digest')).toBeNull();
+    expect(colour('price-watch')).toBeNull();
+  });
+
+  test('a non-string colour drops the colour, not the job', async () => {
+    reply({ jobs: [{ name: 'a', status: 'success', lastRun: null, colour: 5 }] });
+    const [job] = await fetchCronStatus(URL_);
+    expect(job?.status).toBe('success');
+    expect(job?.colour).toBeNull();
   });
 
   test('tolerates a missing message, a null or bad lastRun and an unknown status word', async () => {

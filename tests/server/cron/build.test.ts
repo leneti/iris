@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { CronResponse, HostStatusFile } from '@/lib/shared/contract';
+import { CronResponse, HostStatusFile, JobColour } from '@/lib/shared/contract';
 import { defaultIrisConfig, type IrisConfig } from '@/lib/server/config/iris';
 import { buildCronResponse } from '@/lib/server/cron/build';
 import type { CronStatusJob } from '@/lib/server/cron/cron-status';
@@ -16,6 +16,7 @@ const jobs: CronStatusJob[] = rawJobs.map((j) => ({
   lastRun: new Date(j.lastRun),
   message: j.message ?? null,
   url: j.url ?? null,
+  colour: JobColour.safeParse(j.colour).data ?? null,
 }));
 const hostFile = HostStatusFile.parse(fixture('host-status'));
 
@@ -76,7 +77,28 @@ describe('buildCronResponse with everything available', () => {
       previousDue: '2026-10-16T11:45:00.000Z',
       nextDue: '2026-10-16T12:15:00.000Z',
       flag: 'ok',
+      colour: 'green',
     });
+  });
+
+  test("a job's colour passes through", () => {
+    expect(row(r, 'feed-sync').colour).toBe('green');
+  });
+
+  test('an overdue job is amber whatever it set', () => {
+    expect(row(r, 'photo-index').flag).toBe('overdue');
+    expect(row(r, 'photo-index').colour).toBe('amber');
+  });
+
+  test('no colour stays null', () => {
+    expect(row(r, 'price-watch').colour).toBeNull();
+    expect(row(r, 'cert-check').colour).toBeNull();
+  });
+
+  test('maintenance rows have no colour', () => {
+    const maintenance = r.jobs.filter((j) => j.kind === 'maintenance');
+    expect(maintenance.length).toBeGreaterThan(0);
+    for (const j of maintenance) expect(j.colour).toBeNull();
   });
 
   test('flags follow the rules: failed, overdue, warning, ok', () => {
@@ -100,6 +122,7 @@ describe('buildCronResponse with everything available', () => {
       previousDue: '2026-10-16T01:30:00.000Z',
       nextDue: '2026-10-17T01:30:00.000Z',
       flag: 'ok',
+      colour: null,
     });
     const updater = row(r, 'updater');
     expect(updater).toMatchObject({
@@ -347,7 +370,17 @@ describe('summary text and link', () => {
     build({
       cronStatus: {
         ...okCron,
-        jobs: [{ name: 'x', status: 'success', lastRun: NOW, message: null, url: null, ...job }],
+        jobs: [
+          {
+            name: 'x',
+            status: 'success',
+            lastRun: NOW,
+            message: null,
+            url: null,
+            colour: null,
+            ...job,
+          },
+        ],
       },
     }).jobs.find((j) => j.kind === 'user')!;
 
@@ -401,6 +434,7 @@ describe('ids and timezone', () => {
       lastRun: NOW,
       message: null,
       url: null,
+      colour: null,
     });
     const r = build({
       cronStatus: {

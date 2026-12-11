@@ -146,6 +146,10 @@ export const CronSource = obj({
 });
 export type CronSource = z.infer<typeof CronSource>;
 
+/** Dot colours a job may choose in its status file. */
+export const JobColour = z.enum(['green', 'amber', 'red', 'blue', 'pink', 'grey']);
+export type JobColour = z.infer<typeof JobColour>;
+
 export const CronJob = obj({
   id: z.string(),
   name: z.string(),
@@ -163,6 +167,8 @@ export const CronJob = obj({
   previousDue: isoOrNull,
   nextDue: isoOrNull,
   flag: z.enum(['ok', 'warning', 'overdue', 'failed', 'unknown']),
+  /** The job's chosen dot colour; amber when overdue; null when none (maintenance rows too). */
+  colour: JobColour.nullable(),
 });
 export type CronJob = z.infer<typeof CronJob>;
 

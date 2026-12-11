@@ -73,6 +73,7 @@ export function job(over: Partial<CronJob> & Pick<CronJob, 'id' | 'name'>): Cron
     previousDue: '2026-10-16T10:15:00.000Z',
     nextDue: '2026-10-16T10:30:00.000Z',
     flag: 'ok',
+    colour: null,
     ...over,
   };
 }

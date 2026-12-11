@@ -124,6 +124,7 @@ export function job(over: Partial<CronJob> & Pick<CronJob, 'id' | 'kind'>): Cron
     previousDue: null,
     nextDue: null,
     flag: 'ok',
+    colour: null,
     ...over,
   };
 }

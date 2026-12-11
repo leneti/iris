@@ -110,6 +110,8 @@ function userRow(job: CronStatusJob, id: string, i: BuildInput, tz: string): Cro
     previousDue: iso(previousDue),
     nextDue: iso(nextDue),
     flag,
+    // The job decides what its states mean; being overdue overrides it.
+    colour: flag === 'overdue' ? 'amber' : job.colour,
   };
 }
 
@@ -186,6 +188,7 @@ function maintenanceRow(row: Maintenance, i: BuildInput, tz: string): CronJob {
     previousDue: iso(previousDue),
     nextDue: iso(nextDue),
     flag,
+    colour: null,
   };
 }
 
