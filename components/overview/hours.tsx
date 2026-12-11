@@ -2,6 +2,7 @@
 
 import { useReading } from '@/components/reading/reading-context';
 import type { HourRow } from '@/lib/client/reading';
+import type { JobColour } from '@/lib/shared/contract';
 import { cn } from '@/lib/utils';
 import { REGION } from './focus-region';
 import { Heading, Quiet } from './heading';
@@ -14,6 +15,20 @@ const OPEN = `${DOT} before:border-pink before:bg-bg`;
 const DONE = `${DOT} before:border-ok before:bg-ok`;
 const FAIL = `${DOT} before:border-down before:bg-down before:shadow-[0_0_0_3px_rgb(255_110_122/.2)]`;
 const IDLE = `${DOT} before:border-faint before:bg-bg`;
+/** A job's chosen colour fills its dot; pink is the plain open dot (a filled one reads as "now"). */
+const COLOUR: Record<JobColour, string> = {
+  green: DONE,
+  amber: `${DOT} before:border-warn before:bg-warn`,
+  red: FAIL,
+  blue: `${DOT} before:border-info before:bg-info`,
+  pink: OPEN,
+  grey: `${DOT} before:border-faint before:bg-faint`,
+};
+
+function dotFor(row: Exclude<HourRow, { kind: 'gap' | 'now' }>, failed: boolean): string {
+  if (row.kind === 'next') return row.colour ? COLOUR[row.colour] : failed ? FAIL : OPEN;
+  return failed ? FAIL : row.kind === 'done' ? DONE : IDLE;
+}
 
 function Row({ row }: { row: HourRow }) {
   if (row.kind === 'gap') {
@@ -35,13 +50,20 @@ function Row({ row }: { row: HourRow }) {
     );
   }
   const failed = row.kind === 'fail' || (row.kind === 'next' && row.failed);
-  const dot = failed ? FAIL : row.kind === 'done' ? DONE : row.kind === 'idle' ? IDLE : OPEN;
+  const summary = row.kind === 'next' ? row.summary : null;
   return (
-    <li className={cn(ROW, 'py-1 lg:py-[3px]', dot)}>
+    <li className={cn(ROW, 'py-1 lg:py-[3px]', dotFor(row, failed))}>
       <span className="w-[42px] flex-none font-mono text-[13px] font-medium text-muted">
         {row.time}
       </span>
-      <span className={cn('min-w-0 flex-1', failed && 'text-down')}>{row.name}</span>
+      <span className="min-w-0 flex-1">
+        <span className={cn(failed && 'text-down')}>{row.name}</span>
+        {summary && (
+          <span data-slot="hour-summary" className="block truncate text-xs text-faint">
+            {summary}
+          </span>
+        )}
+      </span>
       <small
         className={cn('font-mono text-xs whitespace-nowrap', failed ? 'text-down' : 'text-faint')}
       >

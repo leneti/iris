@@ -550,6 +550,31 @@ describe('hours', () => {
     expect(kinds).toEqual(['done', 'gap', 'now', 'next']);
   });
 
+  test("a user row carries the job's colour and summary", () => {
+    const r = read(withJob(calm(), 'feed-sync', { colour: 'green', summary: 'In stock: x' }));
+    expect(rows(r).find((x) => x.kind === 'next')).toMatchObject({
+      colour: 'green',
+      summary: 'In stock: x',
+    });
+  });
+
+  test('an overdue user row says "overdue"', () => {
+    const r = read(withJob(calm(), 'feed-sync', { flag: 'overdue', colour: 'amber' }));
+    expect(rows(r).find((x) => x.kind === 'next')).toMatchObject({
+      note: 'overdue',
+      colour: 'amber',
+      failed: false,
+    });
+  });
+
+  test('no summary and no colour are null', () => {
+    const r = read(withJob(calm(), 'feed-sync', { summary: null, colour: null }));
+    expect(rows(r).find((x) => x.kind === 'next')).toMatchObject({
+      colour: null,
+      summary: null,
+    });
+  });
+
   test('failed user job reads failed HH:MM with failed true', () => {
     const r = read(withJob(calm(), 'feed-sync', { result: 'failed' }));
     expect(rows(r).find((x) => x.kind === 'next')).toMatchObject({

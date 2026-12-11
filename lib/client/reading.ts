@@ -8,6 +8,7 @@ import { compassPoint, conditionWord, isWindy } from './weather';
 import type {
   CronJob,
   CronResponse,
+  JobColour,
   ServiceEntry,
   ServicesResponse,
   StatusResponse,
@@ -62,7 +63,17 @@ export type HourRow =
   | { kind: 'done' | 'fail' | 'idle'; time: string; name: string; note: string }
   | { kind: 'gap'; text: string }
   | { kind: 'now'; time: string }
-  | { kind: 'next'; time: string; name: string; note: string; failed: boolean };
+  | {
+      kind: 'next';
+      time: string;
+      name: string;
+      note: string;
+      failed: boolean;
+      /** The job's chosen dot colour (amber when overdue); null keeps the plain dot. */
+      colour: JobColour | null;
+      /** The job's own one-line summary, drawn under its name. */
+      summary: string | null;
+    };
 export type Reading = {
   pending: boolean;
   wrong: boolean;
@@ -563,8 +574,16 @@ function hours(cron: CronResponse | undefined, now: Date, down: boolean): Readin
       kind: 'next',
       time: at(j.nextDue),
       name: j.name,
-      note: failed ? `failed ${last ?? DASH}` : last ? `last ${last}` : DASH,
+      note: failed
+        ? `failed ${last ?? DASH}`
+        : j.flag === 'overdue'
+          ? 'overdue'
+          : last
+            ? `last ${last}`
+            : DASH,
       failed,
+      colour: j.colour,
+      summary: j.summary,
     });
   }
   return { rows };

@@ -39,6 +39,7 @@ const TOKENS: ReadonlyArray<readonly [string, string]> = [
   ['pink-wash', 'rgb(242 91 208 / 0.08)'],
   ['on-pink', '#1a0716'],
   ['ok', '#5fe3a1'],
+  ['info', '#7cc4ff'],
   ['warn', '#ffc65c'],
   ['down', '#ff6e7a'],
 ];

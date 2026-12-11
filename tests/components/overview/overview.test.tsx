@@ -274,6 +274,56 @@ describe('the hours', () => {
     expect(within(hours).getByText('feed-sync').className).toContain('text-down');
     expect(within(hours).getByText(/^failed \d\d:\d\d$/).className).toContain('text-down');
   });
+  const jobRow = (patch: Parameters<typeof withJob>[2]) => {
+    show(read(withJob(calm(), 'feed-sync', patch)));
+    const hours = document.getElementById('ov-hours') as HTMLElement;
+    return within(hours).getByText('feed-sync').closest('li') as HTMLElement;
+  };
+
+  test("a job's colour fills its dot", () => {
+    expect(jobRow({ colour: 'green' }).className).toContain('before:bg-ok');
+    cleanup();
+    expect(jobRow({ colour: 'green' }).className).toContain('before:border-ok');
+    cleanup();
+    expect(jobRow({ colour: 'amber' }).className).toContain('before:bg-warn');
+    cleanup();
+    expect(jobRow({ colour: 'red' }).className).toContain('before:bg-down');
+    cleanup();
+    expect(jobRow({ colour: 'blue' }).className).toContain('before:bg-info');
+    cleanup();
+    expect(jobRow({ colour: 'grey' }).className).toContain('before:bg-faint');
+  });
+
+  test('a pink job keeps the open dot', () => {
+    const li = jobRow({ colour: 'pink' });
+    expect(li.className).toContain('before:border-pink');
+    expect(li.className).toContain('before:bg-bg');
+  });
+
+  test('no colour keeps the open dot, and red when failed', () => {
+    expect(jobRow({ colour: null }).className).toContain('before:border-pink');
+    cleanup();
+    expect(jobRow({ colour: null, result: 'failed' }).className).toContain('before:bg-down');
+  });
+
+  test('an overdue job reads "overdue" with an amber dot', () => {
+    const li = jobRow({ flag: 'overdue', colour: 'amber' });
+    expect(li.className).toContain('before:bg-warn');
+    expect(within(li).getByText('overdue')).toBeTruthy();
+  });
+
+  test('the summary sits under the name, dimmed and one line', () => {
+    const li = jobRow({ summary: 'In stock: cooling £599.99 · heater £629.99' });
+    const summary = li.querySelector('[data-slot="hour-summary"]') as HTMLElement;
+    expect(summary.textContent).toBe('In stock: cooling £599.99 · heater £629.99');
+    expect(summary.className).toContain('text-faint');
+    expect(summary.className).toContain('text-xs');
+    expect(summary.className).toContain('truncate');
+  });
+
+  test('no summary, no second line', () => {
+    expect(jobRow({ summary: null }).querySelector('[data-slot="hour-summary"]')).toBeNull();
+  });
 });
 
 describe('the omens', () => {

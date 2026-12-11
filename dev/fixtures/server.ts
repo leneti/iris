@@ -110,17 +110,29 @@ const floorTo = (now: number, minutes: number): number =>
   Math.floor(now / (minutes * MINUTE)) * (minutes * MINUTE);
 const iso = (ms: number): string => new Date(ms).toISOString();
 
-type CronJob = { name: string; status: string; lastRun: string; message: string; url?: string };
+type CronJob = {
+  name: string;
+  status: string;
+  lastRun: string;
+  message: string;
+  url?: string;
+  colour?: string;
+};
 
-/** handoff §12.1: feed-sync ok, price-watch failed, photo-index overdue, report-digest warning, cert-check ok. */
+/**
+ * handoff §12.1: feed-sync ok, price-watch failed, photo-index overdue, report-digest warning,
+ * cert-check ok. Dot colours: feed-sync green, photo-index green (drawn amber: overdue), cert-check
+ * blue; the others set none.
+ */
 export function cronStatus(now: number): CronJob[] {
   return [
     {
       name: 'feed-sync',
       status: 'success',
       lastRun: iso(floorTo(now, 15) + 3000),
-      message: 'Nothing to do.',
+      message: 'Synced 42 items from 3 feeds · next batch queued for the quarter hour',
       url: `https://feed-sync.${ZONE}/`,
+      colour: 'green',
     },
     {
       name: 'price-watch',
@@ -134,6 +146,7 @@ export function cronStatus(now: number): CronJob[] {
       status: 'success',
       lastRun: iso(londonDaily(now, 7, 0, -2) + 2000),
       message: 'Indexed 12 files.',
+      colour: 'green',
     },
     {
       name: 'report-digest',
@@ -146,6 +159,7 @@ export function cronStatus(now: number): CronJob[] {
       status: 'success',
       lastRun: iso(floorTo(now, 20)),
       message: 'All certificates are valid.',
+      colour: 'blue',
     },
   ];
 }
