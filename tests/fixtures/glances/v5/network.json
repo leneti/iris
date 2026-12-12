@@ -1,0 +1,49 @@
+{
+  "data": [
+    {
+      "interface_name": "lo",
+      "bytes_recv": 270000000,
+      "bytes_sent": 270000000,
+      "bytes_recv_cumul": 900000000000,
+      "bytes_sent_cumul": 400000000000,
+      "errors_in": 0,
+      "errors_out": 0,
+      "dropped_in": 0,
+      "dropped_out": 0,
+      "bytes_speed_rate_per_sec": 1250000000,
+      "is_up": true,
+      "hidden": false
+    },
+    {
+      "interface_name": "docker0",
+      "bytes_recv": 180000000,
+      "bytes_sent": 180000000,
+      "bytes_recv_cumul": 900000000000,
+      "bytes_sent_cumul": 400000000000,
+      "errors_in": 0,
+      "errors_out": 0,
+      "dropped_in": 0,
+      "dropped_out": 0,
+      "bytes_speed_rate_per_sec": 1250000000,
+      "is_up": true,
+      "hidden": false
+    },
+    {
+      "interface_name": "eth-example0",
+      "bytes_recv": 15787500,
+      "bytes_sent": 1200000,
+      "bytes_recv_cumul": 900000000000,
+      "bytes_sent_cumul": 400000000000,
+      "errors_in": 0,
+      "errors_out": 0,
+      "dropped_in": 0,
+      "dropped_out": 0,
+      "bytes_speed_rate_per_sec": 1250000000,
+      "is_up": true,
+      "hidden": false
+    }
+  ],
+  "time_since_update": 3,
+  "_levels": {},
+  "_key": "interface_name"
+}

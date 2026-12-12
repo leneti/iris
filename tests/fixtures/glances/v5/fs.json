@@ -1,0 +1,38 @@
+{
+  "data": [
+    {
+      "mnt_point": "/",
+      "device_name": "/dev/example-root",
+      "fs_type": "ext4",
+      "options": "rw,relatime",
+      "size": 59000000000,
+      "used": 20000000000,
+      "free": 39000000000,
+      "percent": 33.9
+    },
+    {
+      "mnt_point": "/example/apps",
+      "device_name": "/dev/example-apps",
+      "fs_type": "ext4",
+      "options": "rw,relatime",
+      "size": 998579896320,
+      "used": 479318350000,
+      "free": 519261546320,
+      "percent": 48
+    },
+    {
+      "mnt_point": "/example/media",
+      "device_name": "/dev/example-media",
+      "fs_type": "ext4",
+      "options": "rw,relatime",
+      "size": 20010900000000,
+      "used": 17152800000000,
+      "free": 2858100000000,
+      "percent": 85.7
+    }
+  ],
+  "time_since_update": 3,
+  "free_space": false,
+  "_levels": {},
+  "_key": "mnt_point"
+}

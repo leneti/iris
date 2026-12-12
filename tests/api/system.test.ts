@@ -31,9 +31,11 @@ beforeEach(() => {
   vi.resetModules();
   vi.mocked(httpRequest).mockReset();
   vi.mocked(httpRequest).mockImplementation(async (o) => ({
-    status: 200,
     headers: {},
-    body: fx(o.url.split('/api/4/')[1]!),
+    // Read through the Glances 4 fixtures: the adapter falls back to /api/4 on its own.
+    ...(o.url.includes('/api/4/')
+      ? { status: 200, body: fx(o.url.split('/api/4/')[1]!) }
+      : { status: 404, body: Buffer.from('{"detail":"Not Found"}') }),
     url: o.url,
     redirects: 0,
   }));

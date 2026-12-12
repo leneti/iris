@@ -9,8 +9,12 @@ vi.mock('@/lib/server/log', () => ({
 }));
 
 const BASE = 'http://glances.example.invalid:61208';
-const fx = (name: string): unknown =>
-  JSON.parse(readFileSync(new URL(`../../fixtures/glances/${name}.json`, import.meta.url), 'utf8'));
+const read = (path: string): unknown =>
+  JSON.parse(readFileSync(new URL(`../../fixtures/glances/${path}.json`, import.meta.url), 'utf8'));
+/** Glances 5 wraps fs, network and sensors in `{ data }` and gives uptime as `{ seconds }`. */
+const V5_SHAPED = ['fs', 'network', 'sensors', 'uptime'];
+const fx = (name: string, api: 4 | 5 = 5): unknown =>
+  read(api === 5 && V5_SHAPED.includes(name) ? `v5/${name}` : name);
 
 const system = {
   url: BASE,
@@ -30,19 +34,26 @@ vi.mock('@/lib/server/config/services', () => ({
 }));
 
 type Overrides = Record<string, unknown | Error>;
-/** Answers each /api/4/<name> call from the fixture, or from an override (an Error rejects). */
-function serve(over: Overrides = {}) {
+const reply = (url: string, status: number, body: unknown) => ({
+  status,
+  headers: {},
+  body: Buffer.from(JSON.stringify(body)),
+  url,
+  redirects: 0,
+});
+/**
+ * Acts as a Glances serving API `api` (5 by default, as Glances 5 does): each /api/<api>/<name>
+ * call is answered from that version's fixture, or from an override (an Error rejects); any other
+ * API version answers 404, as a real Glances does.
+ */
+function serve(over: Overrides = {}, api: 4 | 5 = 5) {
   vi.mocked(httpRequest).mockImplementation(async (o) => {
-    const name = o.url.split('/api/4/')[1]!;
-    const v = name in over ? over[name] : fx(name);
+    const m = /\/api\/(\d+)\/([a-z]+)$/.exec(o.url)!;
+    if (Number(m[1]) !== api) return reply(o.url, 404, { detail: 'Not Found' });
+    const name = m[2]!;
+    const v = name in over ? over[name] : fx(name, api);
     if (v instanceof Error) throw v;
-    return {
-      status: 200,
-      headers: {},
-      body: Buffer.from(JSON.stringify(v)),
-      url: o.url,
-      redirects: 0,
-    };
+    return reply(o.url, 200, v);
   });
 }
 
@@ -178,7 +189,7 @@ describe('getSystem', () => {
     expect(urls).toEqual(
       ['quicklook', 'mem', 'fs', 'network', 'sensors', 'uptime', 'load']
         .sort()
-        .map((n) => `${BASE}/api/4/${n}`),
+        .map((n) => `${BASE}/api/5/${n}`),
     );
     for (const c of vi.mocked(httpRequest).mock.calls) {
       expect(c[0].method ?? 'GET').toBe('GET');
@@ -187,6 +198,67 @@ describe('getSystem', () => {
     vi.advanceTimersByTime(10_000);
     await getSystem(new Date());
     expect(vi.mocked(httpRequest)).toHaveBeenCalledTimes(14);
+  });
+
+  test('a Glances 4 (no /api/5) is read through /api/4 with the same figures', async () => {
+    serve({}, 4);
+    const { getSystem } = await load();
+    const body = SystemResponse.parse(await getSystem(new Date()));
+    expect(body.source.state).toBe('ok');
+    expect(body.cpu.percent).toBe(23);
+    expect(body.disks.map((d) => d.percent)).toEqual([48, 86]);
+    expect(body.network).toEqual({ rxBitsPerSec: 42100000, txBitsPerSec: 3200000 });
+    expect(body.temperature?.celsius).toBe(54);
+    expect(body.uptimeSeconds).toBe(1051200);
+  });
+
+  test('the API version that answered is remembered: the next read asks it first', async () => {
+    serve({}, 4);
+    const { getSystem } = await load();
+    await getSystem(new Date());
+    vi.mocked(httpRequest).mockClear();
+    vi.advanceTimersByTime(10_000);
+    await getSystem(new Date());
+    const urls = vi.mocked(httpRequest).mock.calls.map((c) => c[0].url);
+    expect(urls).toHaveLength(7);
+    expect(urls.every((u) => u.includes('/api/4/'))).toBe(true);
+  });
+
+  test('a Glances upgraded under a running Iris is followed to the new API', async () => {
+    serve({}, 4);
+    const { getSystem } = await load();
+    await getSystem(new Date());
+    serve({}, 5);
+    vi.advanceTimersByTime(10_000);
+    const body = await getSystem(new Date());
+    expect(body.source.state).toBe('ok');
+    expect(body.uptimeSeconds).toBe(1051200);
+  });
+
+  test('a Glances answering 404 on every API is unreachable, and the log names the status only', async () => {
+    vi.mocked(httpRequest).mockImplementation(async (o) => reply(o.url, 404, {}));
+    const { getSystem } = await load();
+    const { log } = await import('@/lib/server/log');
+    expect((await getSystem(new Date())).source.state).toBe('unreachable');
+    expect(vi.mocked(log.warn)).toHaveBeenCalledWith('glances unreachable', {
+      error: 'GlancesStatusError',
+      status: 404,
+    });
+    expect(JSON.stringify(vi.mocked(log.warn).mock.calls)).not.toContain('example.invalid');
+  });
+
+  test('Glances 5 network rates come from the byte counts over the refresh interval', async () => {
+    serve({
+      network: {
+        data: [{ interface_name: 'eth9', bytes_recv: 3000, bytes_sent: 600 }],
+        time_since_update: 3,
+      },
+    });
+    const { getSystem } = await load();
+    expect((await getSystem(new Date())).network).toEqual({
+      rxBitsPerSec: 8000,
+      txBitsPerSec: 1600,
+    });
   });
 
   test('a disk at 90 % is bad, with configured thresholds', async () => {
