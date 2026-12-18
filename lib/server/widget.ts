@@ -22,7 +22,8 @@ import { shared } from './shared';
 // `/widget.json`: the Overview flattened for a home-screen widget. The sentence, the orb and the
 // host words come from `deriveReading`, the function the page draws with, so the two never
 // disagree. Everything here is public: no addresses but https ones under the zone, no ports,
-// containers, links, job names or viewing activity.
+// containers, links or viewing activity; a cron job is named only where the sentence names it
+// (when it failed).
 
 /** How long the upstream-backed sources may take, in total; a widget can wait for them. */
 export const FEED_BUDGET_MS = 4_000;

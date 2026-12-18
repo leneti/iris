@@ -369,7 +369,8 @@ export type WidgetsResponse = z.infer<typeof WidgetsResponse>;
 
 // ---- widget feed (/widget.json), Iris 0.4 ----
 // A flat, public digest of the Overview for home-screen widgets. It is served without sign-in,
-// so it carries no addresses, ports, container names, links, viewing activity or job names.
+// so it carries no addresses, ports, container names, links or viewing activity; a cron job is
+// named only in the sentence, when it failed.
 const int = z.number().int();
 
 export const WidgetFeedService = obj({
