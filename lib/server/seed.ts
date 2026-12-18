@@ -62,20 +62,30 @@ export async function buildSeed(
 
 let env: ServerEnv | undefined;
 
-/** The seed for `/`: the same builders as the five API routes, called with one `now`. */
-export function getSeed(now: number = Date.now()): Promise<Seed> {
-  return buildSeed(now, {
-    instant: {
-      [ENDPOINTS.services]: () => buildServicesResponse(getState(), now),
-      [ENDPOINTS.status]: () => buildStatusResponse(getState(), now),
-    },
-    budgeted: {
-      [ENDPOINTS.cron]: () => getCronResponse(new Date(now)),
-      [ENDPOINTS.system]: () => getSystem(new Date(now)),
-      [ENDPOINTS.widgets]: () => {
-        env ??= loadEnv();
-        return getWidgets(getState(), getConfigWatcher().get().iris.config, env, now);
+/**
+ * The seed for `/`: the same builders as the five API routes, called with one `now`.
+ * `budgetMs` is the page's short wait unless a caller can afford longer (`/widget.json`).
+ */
+export function getSeed(
+  now: number = Date.now(),
+  budgetMs: number = SEED_BUDGET_MS,
+): Promise<Seed> {
+  return buildSeed(
+    now,
+    {
+      instant: {
+        [ENDPOINTS.services]: () => buildServicesResponse(getState(), now),
+        [ENDPOINTS.status]: () => buildStatusResponse(getState(), now),
+      },
+      budgeted: {
+        [ENDPOINTS.cron]: () => getCronResponse(new Date(now)),
+        [ENDPOINTS.system]: () => getSystem(new Date(now)),
+        [ENDPOINTS.widgets]: () => {
+          env ??= loadEnv();
+          return getWidgets(getState(), getConfigWatcher().get().iris.config, env, now);
+        },
       },
     },
-  });
+    budgetMs,
+  );
 }

@@ -260,6 +260,11 @@ function strainParts(f: Figures | null): string[] {
   return parts;
 }
 
+/** What strains the host, as the sentence words it ("CPU at 75%"); empty when calm or unknown. */
+export function strainOf(system: SystemResponse | undefined): string[] {
+  return strainParts(figuresOf(system));
+}
+
 function meterOf(label: string, value: number | null, limit: number): Meter {
   return value === null
     ? { label, value: DASH, percent: null, hot: false }

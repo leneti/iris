@@ -367,6 +367,105 @@ export const WidgetsResponse = obj({
 });
 export type WidgetsResponse = z.infer<typeof WidgetsResponse>;
 
+// ---- widget feed (/widget.json), Iris 0.4 ----
+// A flat, public digest of the Overview for home-screen widgets. It is served without sign-in,
+// so it carries no addresses, ports, container names, links, viewing activity or job names.
+const int = z.number().int();
+
+export const WidgetFeedService = obj({
+  id: z.string(),
+  name: z.string(),
+  group: z.string(),
+  /** up: healthy or starting; stopped and unknown are grey, not down. */
+  status: z.enum(['up', 'degraded', 'down', 'stopped', 'unknown']),
+  /** Listed in iris.yaml `hidden`: off the Overview, but its health still counts. */
+  watched: z.boolean(),
+  /** Present only for an https address under the zone (origin only). */
+  url: z.string().optional(),
+});
+export type WidgetFeedService = z.infer<typeof WidgetFeedService>;
+
+export const WidgetFeed = obj({
+  version: z.literal(1),
+  generatedAt: iso,
+  /** The Overview's sentence, as one string. */
+  reading: z.string(),
+  /** The same sentence in pieces, with the emphasis the page gives each. */
+  segments: z.array(obj({ text: z.string(), kind: z.enum(['plain', 'fact', 'bad', 'strain']) })),
+  eyebrow: z.enum(['the reading', 'a disturbance']),
+  summary: obj({
+    state: z.enum(['well', 'degraded', 'down', 'unknown']),
+    /** The page's "something is wrong": a service down or a job failed. The orb turns coral. */
+    disturbance: z.boolean(),
+    servicesTotal: int,
+    servicesWell: int,
+    servicesDown: int,
+    servicesDegraded: int,
+    watched: int,
+    watchedDown: int,
+    jobsFailed: int,
+    jobsOverdue: int,
+  }),
+  services: z.array(WidgetFeedService),
+  host: obj({
+    state: z.enum(['calm', 'straining', 'unknown']),
+    cpu: n,
+    memory: n,
+    tempC: n,
+    uptimeSec: n,
+    /** The fullest configured disk, percent used. */
+    diskPercent: n,
+    /** What strains the host, as the sentence words it; empty when calm. */
+    strain: z.array(z.string()),
+  }),
+  orb: obj({
+    /** "18/19 well", "19/19 well · 1 failed"; "—" when Iris cannot see the services. */
+    colour: z.string(),
+    hex: z.enum(['#f25bd0', '#ff7a6b']),
+    motion: z.enum(['rise', 'fall']),
+    /** CPU as 0..1, the crackle meter. */
+    crackle: z.number(),
+    /** Memory as 0..1, the dust meter. */
+    dust: z.number(),
+  }),
+  weather: obj({
+    place: z.string(),
+    temp: z.number(),
+    unit: z.enum(['C', 'F']),
+    condition: z.enum([
+      'clear',
+      'partly-cloudy',
+      'cloudy',
+      'fog',
+      'drizzle',
+      'rain',
+      'snow',
+      'showers',
+      'thunderstorm',
+      'unknown',
+    ]),
+    summary: z.string(),
+    isDay: z.boolean().nullable(),
+    windSpeed: n,
+    windUnit: z.enum(['m/s', 'mph']),
+    /** The page's sky line: "Cloudy over Hometown, 15°C, wind 3 m/s from the SW (gusts 6)." */
+    text: z.string(),
+  }).optional(),
+  markets: z
+    .array(
+      obj({
+        name: z.string(),
+        price: z.number(),
+        currency: z.string(),
+        change24hPct: n,
+        /** The price as the page prints it, e.g. "£35,208". */
+        priceText: z.string(),
+      }),
+    )
+    .optional(),
+});
+export type WidgetFeed = z.infer<typeof WidgetFeed>;
+
 // ---- tolerant parsing for the browser (Ruling R49) ----
 // The schemas above are strict, which is what the server's own tests want: a field nobody
 // declared is a bug. The browser, though, may be an old page talking to a newer server after a
