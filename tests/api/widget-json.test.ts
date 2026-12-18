@@ -7,6 +7,12 @@ vi.mock('@/lib/server/log', () => ({
   registerSecret: vi.fn(),
 }));
 
+vi.mock('@/lib/server/config/services', () => ({
+  getConfigWatcher: () => ({
+    get: () => ({ iris: { config: { feed: { urls: ['alpha'] } }, warnings: [] } }),
+  }),
+}));
+
 const getSeed = vi.fn();
 vi.mock('@/lib/server/seed', () => ({ getSeed: (...args: unknown[]) => getSeed(...args) }));
 
@@ -53,6 +59,7 @@ test('answers JSON a widget may cache for 30 s, from any origin', async () => {
   const body = WidgetFeed.parse(await res.json());
   expect(body.summary.state).toBe('well');
   expect(body.services[0]?.url).toBe('https://alpha.example.invalid/');
+  expect(body.services.filter((s) => s.url !== undefined)).toHaveLength(1);
   expect(getSeed).toHaveBeenCalledWith(expect.any(Number), 4_000);
 });
 

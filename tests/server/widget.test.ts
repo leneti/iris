@@ -3,7 +3,9 @@ import { buildWidgetFeed, publicUrl } from '@/lib/server/widget';
 import { calm, job, withCron, withDown, withStatus, withSystem } from '../helpers/reading';
 
 const ZONE = 'example.invalid';
-const feed = (input = calm()) => WidgetFeed.parse(buildWidgetFeed(input, ZONE));
+const ALL = ['alpha', 'beta', 'gamma', 'delta'];
+const feed = (input = calm(), urls: string[] = ALL) =>
+  WidgetFeed.parse(buildWidgetFeed(input, { zone: ZONE, urls }));
 
 describe('buildWidgetFeed', () => {
   test('a calm host: the page sentence, counts, orb and host figures', () => {
@@ -83,6 +85,17 @@ describe('buildWidgetFeed', () => {
     ]);
     // Stopped is grey on the page, not down.
     expect(f.summary.servicesWell).toBe(3);
+  });
+
+  test('only services listed in feed.urls carry an address; none by default', () => {
+    const some = feed(calm(), ['beta', 'nonexistent']);
+    expect(some.services.filter((s) => 'url' in s).map((s) => s.id)).toEqual(['beta']);
+    expect(feed(calm(), []).services.some((s) => 'url' in s)).toBe(false);
+  });
+
+  test('a listed service outside the zone still carries no address', () => {
+    const f = WidgetFeed.parse(buildWidgetFeed(calm(), { zone: 'example.com', urls: ALL }));
+    expect(f.services.some((s) => 'url' in s)).toBe(false);
   });
 
   test('a service down: the disturbance sentence, coral orb, down state', () => {

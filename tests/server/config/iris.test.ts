@@ -123,3 +123,11 @@ test('hidden and addresses are read from iris.yaml', () => {
   expect(config.addresses).toBe('public');
   expect(warnings).toEqual([]);
 });
+
+test('feed.urls lists the services /widget.json may give an address; none by default', () => {
+  expect(loadIrisConfig(dirWith({ 'iris.yaml': 'version: 1\n' })).config.feed.urls).toEqual([]);
+  const { config } = loadIrisConfig(
+    dirWith({ 'iris.yaml': 'version: 1\nfeed:\n  urls: [alpha, beta]\n' }),
+  );
+  expect(config.feed.urls).toEqual(['alpha', 'beta']);
+});

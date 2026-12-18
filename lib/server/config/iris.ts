@@ -72,6 +72,9 @@ const IrisSchema = z.object({
   // 'public': outside the zone, open services at their public address, the LAN port only as a
   // fallback. 'auto' uses the LAN port whenever Iris is opened outside the zone.
   addresses: z.enum(['auto', 'public']).default('auto'),
+  // /widget.json: the service ids whose public address the feed may show. Each must be behind
+  // the deployment's own sign-in, since the feed is served without one. None by default.
+  feed: z.object({ urls: z.array(z.string()).default([]) }).prefault({}),
   widgets: z
     .object({
       refreshSeconds: z

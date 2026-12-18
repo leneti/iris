@@ -58,6 +58,8 @@ links: # http or https only; always opened in a new browser tab
   - { name: Project Staging, abbr: PS, url: 'https://staging.{zone}/' } # {zone} is replaced from IRIS_ZONE
 hidden: [] # service ids to leave off the Overview, sidebar and Services; health still counts
 addresses: auto # or public: frame services at their public address even outside the zone
+feed: # /widget.json
+  urls: [] # service ids whose public address the feed may show; list only services behind sign-in
 widgets: # service integrations
   refreshSeconds:
     {

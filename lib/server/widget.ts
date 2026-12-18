@@ -14,6 +14,7 @@ import type {
 } from '@/lib/shared/contract';
 import { ENDPOINTS } from '@/lib/shared/endpoints';
 import { createTtlCache } from './cache';
+import { getConfigWatcher } from './config/services';
 import { loadEnv, type ServerEnv } from './env';
 import { getSeed } from './seed';
 import { shared } from './shared';
@@ -106,8 +107,12 @@ function marketsOf(widgets: WidgetsResponse | undefined): WidgetFeed['markets'] 
   return lines.length > 0 ? lines : undefined;
 }
 
-/** The feed from the same inputs the page reads with. `zone` decides which addresses may show. */
-export function buildWidgetFeed(input: ReadingInput, zone: string | undefined): WidgetFeed {
+/** Which service addresses may show: ids listed in iris.yaml `feed.urls`, https under `zone`. */
+export type FeedAddresses = { zone: string | undefined; urls: readonly string[] };
+
+/** The feed from the same inputs the page reads with. */
+export function buildWidgetFeed(input: ReadingInput, addresses: FeedAddresses): WidgetFeed {
+  const listed = new Set(addresses.urls);
   const reading = deriveReading(input);
   const use = <T>(source: Source, value: T | undefined): T | undefined =>
     input.unavailable.has(source) ? undefined : value;
@@ -120,7 +125,7 @@ export function buildWidgetFeed(input: ReadingInput, zone: string | undefined): 
   const services: WidgetFeedService[] = (use('services', input.services)?.groups ?? []).flatMap(
     (g) =>
       g.services.map((s) => {
-        const url = publicUrl(s.url, zone);
+        const url = listed.has(s.id) ? publicUrl(s.url, addresses.zone) : undefined;
         return {
           id: s.id,
           name: s.name,
@@ -214,7 +219,8 @@ export async function getWidgetFeed(): Promise<WidgetFeed> {
       ),
     };
     env ??= loadEnv();
-    return buildWidgetFeed(input, env.zone);
+    const { urls } = getConfigWatcher().get().iris.config.feed;
+    return buildWidgetFeed(input, { zone: env.zone, urls });
   });
   if (r.value === null) throw r.error ?? new Error('widget feed unavailable');
   return r.value;
